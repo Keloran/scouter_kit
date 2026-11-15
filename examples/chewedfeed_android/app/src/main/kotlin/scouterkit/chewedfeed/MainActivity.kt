@@ -2,6 +2,11 @@ package scouterkit.chewedfeed
 
 import android.Manifest
 import android.app.Activity
+import android.content.res.Configuration
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import scouterkit.chewedfeed.render.DashboardMirror
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -97,7 +102,23 @@ class MainActivity : Activity() {
                 startActivity(Intent(this, SettingsActivity::class.java))
             })
         }
-        setContentView(ui.scroll(page))
+        portrait = ui.scroll(page)
+        landscape = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(android.graphics.Color.BLACK)
+        }
+        displayLabel = TextView(this).apply {
+            setTextColor(android.graphics.Color.LTGRAY)
+            setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8))
+        }
+        dashboard = DashboardView(this)
+        landscape.addView(displayLabel)
+        landscape.addView(dashboard, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(FrameLayout(this).apply {
+            addView(portrait, FrameLayout.LayoutParams(-1, -1))
+            addView(landscape, FrameLayout.LayoutParams(-1, -1))
+        })
+        orientation()
         if (BuildConfig.FLAVOR == "emulated") {
             val s = GlassesSession(callbacks = { it.run() }, onEvents = { _, _ -> })
             session = s
@@ -106,6 +127,50 @@ class MainActivity : Activity() {
                 Log.i(TAG, "self-check: $result")
                 runOnUiThread { status.append("\n$result") }
             }, "self-check").start()
+        }
+    }
+
+    private lateinit var portrait: View
+    private lateinit var landscape: LinearLayout
+    private lateinit var dashboard: DashboardView
+    private lateinit var displayLabel: TextView
+    private var preview: DashboardPreview? = null
+    private var resumed = false
+    private val displayHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val refreshDisplay = object : Runnable {
+        override fun run() {
+            showDisplay()
+            displayHandler.postDelayed(this, 100)
+        }
+    }
+
+    override fun onConfigurationChanged(config: Configuration) {
+        super.onConfigurationChanged(config)
+        orientation()
+        showDisplay()
+    }
+
+    private fun orientation() {
+        val wide = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        portrait.visibility = if (wide) View.GONE else View.VISIBLE
+        landscape.visibility = if (wide) View.VISIBLE else View.GONE
+    }
+
+    private fun showDisplay() {
+        val visible = resumed && landscape.visibility == View.VISIBLE
+        val connected = GlassesService.State.phase == Phase.ACTIVE
+        if (!visible || connected) {
+            preview?.close()
+            preview = null
+        }
+        if (!visible) return
+        if (connected) {
+            val image = DashboardMirror.image
+            displayLabel.setText(if (image == null) R.string.display_mirror_hidden else R.string.display_mirror)
+            dashboard.show(image)
+        } else {
+            displayLabel.setText(R.string.display_preview)
+            if (preview == null) preview = DashboardPreview(this, dashboard::show)
         }
     }
 
@@ -131,6 +196,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
+        displayHandler.post(refreshDisplay)
         GlassesService.State.listener = ::showService
         showService()
         val ignoring = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
@@ -138,6 +205,10 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        resumed = false
+        displayHandler.removeCallbacks(refreshDisplay)
+        preview?.close()
+        preview = null
         GlassesService.State.listener = null
         super.onPause()
     }

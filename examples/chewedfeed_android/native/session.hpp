@@ -97,6 +97,8 @@ public:
   bool Present(uint64_t gen, int x, int y);
   // Black and off, until the next Present.
   bool Blank(uint64_t gen);
+  // A copy of the current canvas, row-major gray bytes; empty for a stale generation.
+  std::vector<uint8_t> Pixels(uint64_t gen);
 
   // Calibration (desktop calibration.go): the left eye shows a pixel ruler, the right a crosshair, each drawn by a
   // small program on its arm, the left held fixed. CalibrationMove(dx, dy) moves the right image as those offsets

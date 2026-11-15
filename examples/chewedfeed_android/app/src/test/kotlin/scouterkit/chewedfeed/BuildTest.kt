@@ -16,6 +16,6 @@ class BuildTest {
     @Test
     fun abiVersionMatchesNative() {
         // native/boundary.hpp kAbiVersion
-        assertEquals(4, Native.ABI_VERSION)
+        assertEquals(5, Native.ABI_VERSION)
     }
 }

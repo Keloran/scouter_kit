@@ -223,6 +223,14 @@ JNIEXPORT jboolean JNICALL Java_scouterkit_chewedfeed_Native_calibrationMove(JNI
   return g_session.CalibrationMove(Gen(gen), dx, dy);
 }
 
+JNIEXPORT jbyteArray JNICALL Java_scouterkit_chewedfeed_Native_pixels(JNIEnv *env, jclass, jlong gen) {
+  auto pixels = g_session.Pixels(uint64_t(gen));
+  if (pixels.empty()) return nullptr;
+  auto out = env->NewByteArray(jsize(pixels.size()));
+  env->SetByteArrayRegion(out, 0, jsize(pixels.size()), reinterpret_cast<const jbyte *>(pixels.data()));
+  return out;
+}
+
 JNIEXPORT jboolean JNICALL Java_scouterkit_chewedfeed_Native_blank(JNIEnv *, jclass, jlong gen) {
   return g_session.Blank(Gen(gen));
 }

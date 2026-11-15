@@ -410,6 +410,7 @@ class GlassesService : Service(), LifecycleActions {
 
         private fun opened(gen: Long, g: GlassesScreen?) {
             if (g == null) return lifecycle.failed(attempt, why = "no font or canvas")
+            scouterkit.chewedfeed.render.DashboardMirror.image = null
             screen = g
             val l = g.renderer.layout
             // Measuring uses the session font from the main thread: native calls take the session lock.
@@ -472,6 +473,7 @@ class GlassesService : Service(), LifecycleActions {
             runtime?.stop()
             runtime = null
             session.stop {
+                scouterkit.chewedfeed.render.DashboardMirror.image = null
                 watch.stop()
                 sched.quit()
                 session.close()

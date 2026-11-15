@@ -264,6 +264,16 @@ bool Session::Present(uint64_t gen, int x, int y) {
   return true;
 }
 
+std::vector<uint8_t> Session::Pixels(uint64_t gen) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (!Live(gen) || !canvas_) return {};
+  const auto &c = canvas_->contents;
+  std::vector<uint8_t> out(size_t(c.width) * c.height);
+  for (int y = 0; y < c.height; y++)
+    for (int x = 0; x < c.width; x++) out[size_t(y) * c.width + x] = c(x, y);
+  return out;
+}
+
 bool Session::Blank(uint64_t gen) {
   std::lock_guard<std::mutex> lock(mutex_);
   if (!Live(gen)) return false;

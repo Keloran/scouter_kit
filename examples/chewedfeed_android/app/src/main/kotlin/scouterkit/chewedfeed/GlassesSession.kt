@@ -22,6 +22,7 @@ interface GlassesBridge {
     fun fill(generation: Long, x: Int, y: Int, w: Int, h: Int, gray: Int): Boolean
     fun text(generation: Long, font: Int, utf8: ByteArray, x: Int, baseline: Int, align: Int, gray: Int): Boolean
     fun present(generation: Long, x: Int, y: Int): Boolean
+    fun pixels(generation: Long): ByteArray? = null
     fun blank(generation: Long): Boolean
     fun calibrationShow(generation: Long, blob: ByteArray?, scale: Int, major: Int): Boolean = false
     fun calibrationMove(generation: Long, dx: Int, dy: Int): Boolean = false
@@ -46,6 +47,7 @@ object NativeBridge : GlassesBridge {
     override fun text(generation: Long, font: Int, utf8: ByteArray, x: Int, baseline: Int, align: Int, gray: Int) =
         Native.text(generation, font, utf8, x, baseline, align, gray)
     override fun present(generation: Long, x: Int, y: Int) = Native.present(generation, x, y)
+    override fun pixels(generation: Long) = Native.pixels(generation)
     override fun blank(generation: Long) = Native.blank(generation)
     override fun calibrationShow(generation: Long, blob: ByteArray?, scale: Int, major: Int) = Native.calibrationShow(generation, blob, scale, major)
     override fun calibrationMove(generation: Long, dx: Int, dy: Int) = Native.calibrationMove(generation, dx, dy)
@@ -128,6 +130,7 @@ class Frame internal constructor(private val bridge: GlassesBridge, val generati
     fun text(font: Int, text: String, x: Int, baseline: Int, align: Int = ALIGN_LEFT, gray: Int = 255) =
         bridge.text(generation, font, text.toByteArray(Charsets.UTF_8), x, baseline, align, gray)
     fun present(x: Int, y: Int) = bridge.present(generation, x, y)
+    fun pixels() = bridge.pixels(generation)
     fun blank() = bridge.blank(generation)
     fun calibrationShow(blob: ByteArray?, scale: Int, major: Int) = bridge.calibrationShow(generation, blob, scale, major)
     fun calibrationMove(dx: Int, dy: Int) = bridge.calibrationMove(generation, dx, dy)

@@ -162,4 +162,7 @@
         <item quantity="one">Move crosshair right by %1$d pixel</item>
         <item quantity="other">Move crosshair right by %1$d pixels</item>
     </plurals>
+    <string name="display_preview">Dashboard preview · glasses disconnected</string>
+    <string name="display_mirror">Glasses mirror</string>
+    <string name="display_mirror_hidden">Glasses mirror · display hidden</string>
 </resources>

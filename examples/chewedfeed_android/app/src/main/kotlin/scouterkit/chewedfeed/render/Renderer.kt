@@ -226,13 +226,20 @@ class Renderer(private val s: Surface, val layout: Layout) {
 class GlassesScreen private constructor(private val frame: Frame, private val surface: FrameSurface, val renderer: Renderer) {
     fun show(page: Page, index: Int, total: Int, paused: Boolean, popup: Notification?, batteries: Batteries, footer: (Int) -> String): Boolean {
         renderer.render(page, index, total, paused, popup, batteries, footer)
-        return surface.ok && frame.present(renderer.layout.x, renderer.layout.y)
+        val l = renderer.layout
+        val shown = surface.ok && frame.present(l.x, l.y)
+        if (shown) frame.pixels()?.let { DashboardMirror.image = DisplayImage(l.w, l.h, it) }
+        return shown
     }
 
     fun measure(text: String) = surface.measure(text)
 
     // Head level, in the case, or released: black and off; the canvas is cleared so no text stays behind.
-    fun hide(): Boolean = frame.clear(0) and frame.blank()
+    fun hide(): Boolean {
+        val hidden = frame.clear(0) and frame.blank()
+        if (hidden) DashboardMirror.image = null
+        return hidden
+    }
 
     private class FrameSurface(private val frame: Frame, private val font: Int, override val metrics: FontMetrics) : Surface {
         var ok = true

@@ -74,6 +74,11 @@ static void Draw(Session &s, uint64_t gen) {
   CHECK(s.Fill(gen, 0, 150, 400, 2, 153));
   CHECK(s.Text(gen, font, "Hello glasses", 4, m[0] + 4, 0, 255));
   CHECK(s.Present(gen, 100, 100));
+  auto pixels = s.Pixels(gen);
+  CHECK(pixels.size() == 400 * 200);
+  CHECK(pixels[150 * 400] == 153 && pixels[199 * 400] == 0);
+  CHECK(s.Fill(gen, 0, 150, 400, 2, 255));
+  CHECK(pixels[150 * 400] == 153 && s.Pixels(gen)[150 * 400] == 255);
 }
 
 int main() {
@@ -99,6 +104,7 @@ int main() {
     Draw(s, r.generation);
     CHECK(Eventually([] { return PanelPower(0) == 1 && PanelPower(1) == 1 && Lit(0) > 0 && Lit(1) > 0; }));
     // A stale generation does nothing.
+    CHECK(s.Pixels(last).empty());
     CHECK(!s.Present(last, 0, 0) && !s.Blank(last) && s.LoadFont(last, 1, nullptr) < 0);
     CHECK(s.LoadFontBlob(last, chewedfeed::DepartureMono(), nullptr) < 0);
     CHECK(s.GetStatus(last).generation == 0 && s.Events(last, 10).empty());
@@ -111,6 +117,7 @@ int main() {
     s.Stop();
     s.Stop(); // idempotent
     CHECK(s.Generation() == 0);
+    CHECK(s.Pixels(r.generation).empty());
     CHECK(!s.Present(r.generation, 0, 0) && !s.Clear(r.generation, 0) && s.Measure(r.generation, 0, "x") < 0);
     last = r.generation;
   }

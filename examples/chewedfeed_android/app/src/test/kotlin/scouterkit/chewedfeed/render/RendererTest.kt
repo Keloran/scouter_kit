@@ -127,6 +127,7 @@ class RendererTest {
         override fun fill(generation: Long, x: Int, y: Int, w: Int, h: Int, gray: Int) = true
         override fun text(generation: Long, font: Int, utf8: ByteArray, x: Int, baseline: Int, align: Int, gray: Int) = true.also { calls += "text $font" }
         override fun present(generation: Long, x: Int, y: Int) = true.also { calls += "present $x $y" }
+        override fun pixels(generation: Long) = ByteArray(600 * 400) { 153.toByte() }
         override fun blank(generation: Long) = true.also { calls += "blank" }
         override fun status(generation: Long): IntArray? = null
         override fun events(generation: Long) = IntArray(0)
@@ -140,8 +141,13 @@ class RendererTest {
         assertEquals("canvas 600 400", b.calls[1])
         assertTrue(s.show(page, 0, 1, false, null, Batteries()) { "" })
         assertTrue(b.calls.contains("text 1") && b.calls.last() == "present 25 36")
+        val mirror = DashboardMirror.image!!
+        assertEquals(600, mirror.width)
+        assertEquals(400, mirror.height)
+        assertTrue(mirror.pixels.all { it.toInt() and 255 == 153 })
         b.calls.clear()
         assertTrue(s.hide())
+        assertNull(DashboardMirror.image)
         assertEquals(listOf("clear", "blank"), b.calls)
         GlassesScreen.open(Frame(b, 5), 640, 480, 0, 2.0) { error("integer scales use the native loader") }
         assertTrue(b.calls.contains("font 2"))

@@ -418,6 +418,7 @@ class GlassesService : Service(), LifecycleActions {
             val r = DashboardRuntime(settings, AppSettings.load(Prefs(this@GlassesService, "app")), area, mainScheduler,
                 SystemClock::elapsedRealtime, System::currentTimeMillis, sites, ::draw, bridge = snapshots, remote = remote)
             runtime = r
+            State.onTouch = { arm, taps -> if (conn === this) runtime?.touch(arm, taps) }
             lifecycle.connected(attempt)
             r.network(State.online)
             r.start(gen)
@@ -466,6 +467,7 @@ class GlassesService : Service(), LifecycleActions {
 
         // Blank, deinitialize (closes GATT, ends reconnects), then free the link's thread; done after all of it.
         fun stop(done: () -> Unit) {
+            State.onTouch = null
             Hub.detach()
             main.removeCallbacks(tick)
             media.stop()
@@ -517,6 +519,10 @@ class GlassesService : Service(), LifecycleActions {
         @Volatile var online = false
         @Volatile var owner = "none"    // the coordinator's view: this, peer, unknown, none
         @Volatile var laptop = "none"   // none (not paired), connected, unreachable
+        internal var onTouch: ((Int, Int) -> Unit)? = null
+        fun touch(arm: Int, taps: Int) {
+            if (phase == Phase.ACTIVE && arm in 0..1 && taps in 1..3) onTouch?.invoke(arm, taps)
+        }
         var listener: (() -> Unit)? = null
         fun changed() { listener?.let { Handler(Looper.getMainLooper()).post(it) } }
     }

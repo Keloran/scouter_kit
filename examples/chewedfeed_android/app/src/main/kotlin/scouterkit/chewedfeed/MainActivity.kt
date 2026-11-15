@@ -111,7 +111,14 @@ class MainActivity : Activity() {
             setTextColor(android.graphics.Color.LTGRAY)
             setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8))
         }
-        dashboard = DashboardView(this)
+        dashboard = DashboardView(this).apply {
+            onGesture = { arm, taps ->
+                val connected = GlassesService.State.phase == Phase.ACTIVE
+                if (resumed && connected == mirroring) {
+                    if (connected) GlassesService.State.touch(arm, taps) else preview?.touch(arm, taps)
+                }
+            }
+        }
         landscape.addView(displayLabel)
         landscape.addView(dashboard, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(FrameLayout(this).apply {
@@ -136,6 +143,7 @@ class MainActivity : Activity() {
     private lateinit var displayLabel: TextView
     private var preview: DashboardPreview? = null
     private var resumed = false
+    private var mirroring = false
     private val displayHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val refreshDisplay = object : Runnable {
         override fun run() {
@@ -146,6 +154,7 @@ class MainActivity : Activity() {
 
     override fun onConfigurationChanged(config: Configuration) {
         super.onConfigurationChanged(config)
+        dashboard.cancelGestures()
         orientation()
         showDisplay()
     }
@@ -159,6 +168,10 @@ class MainActivity : Activity() {
     private fun showDisplay() {
         val visible = resumed && landscape.visibility == View.VISIBLE
         val connected = GlassesService.State.phase == Phase.ACTIVE
+        if (connected != mirroring) {
+            dashboard.cancelGestures()
+            mirroring = connected
+        }
         if (!visible || connected) {
             preview?.close()
             preview = null
@@ -206,6 +219,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         resumed = false
+        dashboard.cancelGestures()
         displayHandler.removeCallbacks(refreshDisplay)
         preview?.close()
         preview = null

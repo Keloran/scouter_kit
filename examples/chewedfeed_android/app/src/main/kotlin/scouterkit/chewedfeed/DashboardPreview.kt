@@ -84,6 +84,8 @@ class DashboardPreview(context: Context, private val show: (DisplayImage) -> Uni
         show(surface.image())
     }
 
+    fun touch(arm: Int, taps: Int) = runtime.touch(arm, taps)
+
     override fun close() {
         main.removeCallbacks(tick)
         runtime.stop()
